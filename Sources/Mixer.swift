@@ -50,6 +50,10 @@ final class Mixer: ObservableObject {
     }
 
     private func discoverChannels() -> [Channel] {
+        let rows = monitor.processes()
+        guard rows.contains(where: { ($0["active"] as? NSNumber)?.boolValue == true })
+                || channels.contains(where: { level($0) < 1 }) else { return [] }
+
         let previous = Dictionary(uniqueKeysWithValues: channels.map { ($0.id, $0) })
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         let byPID = Dictionary(uniqueKeysWithValues: apps.map { ($0.processIdentifier, $0) })
@@ -69,7 +73,7 @@ final class Mixer: ObservableObject {
         }
 
         var groups: [String: ProcessGroup] = [:]
-        for row in monitor.processes() {
+        for row in rows {
             guard let pid = row["pid"] as? NSNumber, let object = row["id"] as? NSNumber,
                   let bundle = row["bundle"] as? String else { continue }
             let process = byPID[pid.int32Value] ?? owner(of: bundle)
@@ -105,8 +109,10 @@ final class Mixer: ObservableObject {
     private func updateRoute(for channel: Channel) {
         let key = channel.id
         if channel.active {
-            pendingStops.removeValue(forKey: key)?.cancel()
-            if routes[key] == nil && errors[key] == nil { apply(channel) }
+            let pending = pendingStops.removeValue(forKey: key)
+            pending?.cancel()
+            guard errors[key] == nil, routes[key] == nil || pending != nil else { return }
+            if master < 1 || level(channel) < 1 { apply(channel) }
             return
         }
         guard routes[key] != nil, pendingStops[key] == nil else { return }

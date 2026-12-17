@@ -15,8 +15,11 @@ int main(void) {
     atomic_store(&level.target, 0.f);
     render(0, NULL, &input, NULL, &output, NULL, &level);
     assert(result[0] > 0 && result[0] < .43f && result[6] == 0);
+    float muted[8] = {NAN, INFINITY};
+    input.mBuffers[0].mData = muted;
     render(0, NULL, &input, NULL, &output, NULL, &level);
     for (int i = 0; i < 8; i++) assert(result[i] == 0);
+    input.mBuffers[0].mData = samples;
 
     atomic_store(&level.target, 1.f);
     render(0, NULL, &input, NULL, &output, NULL, &level);
