@@ -5,7 +5,7 @@
 <h1 align="center">Mixy</h1>
 
 <p align="center">
-  A macOS menu bar mixer with a volume slider for each app.
+  A minimal, extremely lightweight volume mixer for the macOS menu bar.
 </p>
 
 <p align="center">
@@ -21,6 +21,10 @@
 </p>
 
 ---
+
+Turn down your music without turning down your call. Mixy gives each app its own slider and remembers where you left it.
+
+**[Mixy 1.1.0](https://github.com/oobagi/mixy-macos/releases/tag/v1.1.0) is a 1.2 MB download.** Mixy uses Core Audio directly, so there’s no extra driver or helper app to install. It only processes audio when you turn something down or mute it.
 
 ## Install
 
