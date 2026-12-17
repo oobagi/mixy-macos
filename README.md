@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="Chrome/icon.png" width="128" height="128" alt="Mixy icon">
+  <img src="assets/icon.png" width="128" height="128" alt="Mixy icon">
 </p>
 
 <h1 align="center">Mixy</h1>
 
 <p align="center">
-  A macOS menu bar mixer with a volume slider for each app and Chrome tab.
+  A macOS menu bar mixer with a volume slider for each app.
 </p>
 
 <p align="center">
   <a href="https://github.com/oobagi/mixy-macos/releases/latest/download/Mixy.zip">Download</a> &middot;
-  <a href="#chrome-tabs">Chrome tabs</a> &middot;
+  <a href="#using-mixy">Controls</a> &middot;
   <a href="https://github.com/oobagi/mixy-macos/issues">Issues</a> &middot;
   <a href="LICENSE">License</a>
 </p>
@@ -36,22 +36,6 @@ Play something, then click the **M** in the menu bar. Drag the slider next to th
 - Drag the **Master** dial to change the overall volume without moving the app sliders. Double-click it to reset to 100%.
 - Click the power button to quit. Mixy remembers your app volumes for next time.
 
-## Chrome tabs
-
-If you have two videos playing in Chrome, the Chrome slider turns down both. The optional extension gives each tab its own slider.
-
-1. [Download the Chrome extension](https://github.com/oobagi/mixy-macos/releases/latest/download/Mixy-Chrome.zip) and unzip it in Downloads. In Terminal, run `bash ~/Downloads/Mixy-Chrome/Tools/install-chrome.sh`.
-2. Open `chrome://extensions` in Chrome 116 or later. Turn on **Developer mode** and click **Load unpacked**.
-3. Press **⌘⇧G**, enter `~/Library/Application Support/Mixy/Chrome`, and select that folder.
-
-Allow access to all sites so Mixy can find players in tabs that Chrome reports as audible. Those tabs appear under Chrome in the menu bar. Moving a tab slider can also move the volume control on the site.
-
-**Missing a tab?** Some sites use a custom player. Press **Control + Shift + Y** in that tab to capture its audio directly. Capture stays on if you navigate to another page in the same tab. Press the shortcut again to stop.
-
-Audio stays on your Mac. The extension sends tab titles, IDs and volume levels to Mixy locally. Mixy keeps titles in memory only.
-
-Use the extension in one Chrome profile at a time. To update it, rerun the install script and click **Reload** on Mixy's card in `chrome://extensions`.
-
 ## Build from source
 
 Install the Xcode Command Line Tools, then run the following commands.
@@ -65,4 +49,4 @@ ditto .build/Mixy.app ~/Applications/Mixy.app
 open ~/Applications/Mixy.app
 ```
 
-Run `./test.sh` with Node.js installed. By default, the build targets your Mac and uses ad hoc signing. Set `ARCHS="arm64 x86_64"` for a universal build and `SIGN_IDENTITY` for Developer ID signing.
+Run `./test.sh`. By default, the build targets your Mac and uses ad hoc signing. Set `ARCHS="arm64 x86_64"` for a universal build and `SIGN_IDENTITY` for Developer ID signing.

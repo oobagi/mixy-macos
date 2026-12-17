@@ -2,28 +2,21 @@ import SwiftUI
 
 struct Panel: View {
     @ObservedObject var mixer: Mixer
-    @ObservedObject var chrome: ChromeTabs
 
     var body: some View {
         VStack(spacing: 12) {
             header
             Divider()
-            if mixer.channels.isEmpty && chrome.tabs.isEmpty {
+            if mixer.channels.isEmpty {
                 Text("Play audio to see apps here.")
                     .foregroundStyle(.secondary).padding(.vertical, 14)
             } else {
                 ScrollView {
                     VStack(spacing: 14) {
-                        ForEach(mixer.channels) { channel in
-                            row(channel)
-                            if channel.id == "com.google.Chrome" { tabRows }
-                        }
-                        if !mixer.channels.contains(where: { $0.id == "com.google.Chrome" }) {
-                            tabRows
-                        }
+                        ForEach(mixer.channels, content: row)
                     }
                 }.scrollBounceBehavior(.basedOnSize)
-                .frame(height: min(360, CGFloat((mixer.channels.count + chrome.tabs.count) * 60 - 14 + mixer.errors.count * 38)))
+                .frame(height: min(360, CGFloat(mixer.channels.count * 60 - 14 + mixer.errors.count * 38)))
             }
         }
         .padding(16).frame(width: 292)
@@ -49,23 +42,6 @@ struct Panel: View {
                 Image(systemName: "power").frame(width: 20, height: 20)
             }.buttonStyle(.plain).foregroundStyle(.secondary).help("Quit Mixy")
             .accessibilityLabel("Quit Mixy")
-        }
-    }
-
-    private var tabRows: some View {
-        ForEach(chrome.tabs) { tab in
-            VStack(spacing: 4) {
-                HStack {
-                    Image(systemName: "macwindow")
-                    Text(tab.title).lineLimit(1).truncationMode(.tail)
-                    Spacer()
-                    Text(tab.level, format: .percent.precision(.fractionLength(0)))
-                        .monospacedDigit().foregroundStyle(.secondary)
-                }.frame(height: 22).help(tab.title)
-                Slider(value: Binding(get: { tab.level },
-                    set: { chrome.set(tab.id, $0) }), in: 0...1)
-                    .tint(Color(red: 0.14, green: 0.76, blue: 0.69)).accessibilityLabel("Chrome tab \(tab.title)")
-            }.padding(.leading, 15)
         }
     }
 
@@ -100,10 +76,9 @@ struct Panel: View {
 @main
 struct Mixy: App {
     @StateObject private var mixer = Mixer()
-    @StateObject private var chrome = ChromeTabs()
     var body: some Scene {
         MenuBarExtra {
-            Panel(mixer: mixer, chrome: chrome)
+            Panel(mixer: mixer)
         } label: {
             Image(nsImage: MixyMark.menuIcon).accessibilityLabel("Mixy")
         }.menuBarExtraStyle(.window)

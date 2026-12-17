@@ -57,7 +57,7 @@ final class Mixer: ObservableObject {
             app.bundleIdentifier.map { ($0, app) }
         }, uniquingKeysWith: { first, _ in first })
 
-        // Chrome and other apps play audio in helpers such as com.google.Chrome.helper.
+        // Group helper processes under their parent app.
         func owner(of bundle: String) -> NSRunningApplication? {
             var id = bundle[...]
             while !id.isEmpty {
