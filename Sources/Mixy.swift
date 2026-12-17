@@ -2,10 +2,23 @@ import SwiftUI
 
 struct Panel: View {
     @ObservedObject var mixer: Mixer
+    @ObservedObject var updater: Updater
 
     var body: some View {
         VStack(spacing: 12) {
             header
+            if let release = updater.release {
+                if updater.failed {
+                    Link("Update failed. Download manually ↗", destination: Release.page)
+                } else {
+                    Button(action: updater.install) {
+                        Label(updater.installing ? "Updating…" : "Update available · \(release.version)",
+                              systemImage: "arrow.down.circle")
+                    }
+                    .disabled(updater.installing)
+                    .help("Install and restart Mixy")
+                }
+            }
             Divider()
             if mixer.channels.isEmpty {
                 Text("Play audio to see apps here.")
@@ -40,7 +53,7 @@ struct Panel: View {
             Divider().frame(height: 16)
             Button { mixer.stop(); NSApp.terminate(nil) } label: {
                 Image(systemName: "power").frame(width: 20, height: 20)
-            }.buttonStyle(.plain).foregroundStyle(.secondary).help("Quit Mixy")
+            }.buttonStyle(.plain).foregroundStyle(.secondary).disabled(updater.installing).help("Quit Mixy")
             .accessibilityLabel("Quit Mixy")
         }
     }
@@ -76,11 +89,13 @@ struct Panel: View {
 @main
 struct Mixy: App {
     @StateObject private var mixer = Mixer()
+    @StateObject private var updater = Updater()
     var body: some Scene {
         MenuBarExtra {
-            Panel(mixer: mixer)
+            Panel(mixer: mixer, updater: updater)
         } label: {
-            Image(nsImage: MixyMark.menuIcon).accessibilityLabel("Mixy")
+            Image(nsImage: updater.release == nil ? MixyMark.menuIcon : MixyMark.updateIcon)
+                .accessibilityLabel(updater.release == nil ? "Mixy" : "Mixy, update available")
         }.menuBarExtraStyle(.window)
     }
 }
