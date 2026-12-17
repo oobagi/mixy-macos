@@ -13,24 +13,23 @@
     if (player.volume !== value) player.volume = value;
   }
 
+  function restorePlayer(player) {
+    const volume = original.get(player);
+    if (volume === undefined) return;
+    original.delete(player);
+    if (player.volume === volume * level) player.volume = volume;
+  }
+
   function restore() {
-    for (const [player, volume] of original) {
-      if (player.volume === volume * level) player.volume = volume;
-    }
-    original.clear();
+    for (const player of original.keys()) restorePlayer(player);
     level = 1;
   }
 
   function update() {
     for (const player of players) {
-      if (!player.isConnected || player.paused || player.ended) {
-        players.delete(player);
-        if (original.has(player)) {
-          const volume = original.get(player);
-          original.delete(player);
-          if (player.volume === volume * level) player.volume = volume;
-        }
-      }
+      if (player.isConnected && !player.paused && !player.ended) continue;
+      players.delete(player);
+      restorePlayer(player);
     }
     const active = [...players].some(p => !p.muted && (original.get(p) ?? p.volume) > 0);
     if (!port && active) {

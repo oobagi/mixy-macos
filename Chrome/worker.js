@@ -1,6 +1,6 @@
 let port;
 let creating;
-const attached = new Set();
+let captured = new Map();
 importScripts('automatic.js');
 
 async function ensureAudio() {
@@ -17,13 +17,21 @@ function send(message) {
   return chrome.runtime.sendMessage({ target: 'audio', ...message });
 }
 
+function showCapture(tabId, enabled) {
+  const title = enabled ? 'Stop full tab capture' : 'Use full tab capture in Mixy';
+  chrome.action.setBadgeText({ tabId, text: enabled ? 'ON' : '' }).catch(() => {});
+  chrome.action.setTitle({ tabId, title }).catch(() => {});
+}
+
 function connect() {
   if (port) return;
   const host = chrome.runtime.connectNative('local.mixy.chrome');
   port = host;
   host.onMessage.addListener(({ id, level }) => {
-    if (attached.has(id)) send({ type: 'level', id, level });
-    else if (automatic.has(id)) setPlayers(automatic.get(id), level);
+    if (captured.has(id)) {
+      captured.get(id).level = level;
+      send({ type: 'level', id, level });
+    } else if (automatic.has(id)) setPlayers(automatic.get(id), level);
   });
   host.onDisconnect.addListener(() => {
     const reason = chrome.runtime.lastError?.message;
@@ -31,42 +39,32 @@ function connect() {
     port = null;
     if (reason) console.warn(reason);
     send({ type: 'clear' }).catch(() => {});
-    for (const tabId of attached) {
-      chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {});
-    }
+    for (const id of captured.keys()) showCapture(id, false);
     for (const tab of automatic.values()) setPlayers(tab, 1);
-    captured = [];
-    attached.clear();
+    captured.clear();
   });
 }
 
 chrome.runtime.onMessage.addListener(message => {
   if (message.target !== 'worker') return;
-  const tabs = message.tabs;
-  captured = tabs;
-  for (const tabId of attached) {
-    if (!tabs.some(tab => tab.id === tabId)) {
-      chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {});
-      chrome.action.setTitle({ tabId, title: 'Use full tab capture in Mixy' }).catch(() => {});
-    }
+  const next = new Map(message.tabs.map(tab => [tab.id, tab]));
+  for (const id of captured.keys()) {
+    if (!next.has(id)) showCapture(id, false);
   }
-  attached.clear();
-  for (const tab of tabs) {
-    if (automatic.has(tab.id)) setPlayers(automatic.get(tab.id), 1);
-    attached.add(tab.id);
-    chrome.action.setBadgeText({ tabId: tab.id, text: 'ON' });
-    chrome.action.setTitle({ tabId: tab.id, title: 'Stop full tab capture' });
+  for (const id of next.keys()) {
+    if (captured.has(id)) continue;
+    if (automatic.has(id)) setPlayers(automatic.get(id), 1);
+    showCapture(id, true);
   }
+  captured = next;
   publish();
-  if (!tabs.length) {
-    chrome.offscreen.closeDocument().catch(() => {});
-  }
+  if (!captured.size) chrome.offscreen.closeDocument().catch(() => {});
 });
 
 chrome.action.onClicked.addListener(async tab => {
   const id = tab.id;
   try {
-    if (attached.has(id)) return await send({ type: 'remove', id });
+    if (captured.has(id)) return await send({ type: 'remove', id });
     const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: id });
     await ensureAudio();
     connect();
@@ -76,7 +74,7 @@ chrome.action.onClicked.addListener(async tab => {
     console.warn(error);
     await chrome.action.setBadgeText({ tabId: id, text: '!' });
     await chrome.action.setTitle({ tabId: id, title: error.message });
-    if (!attached.size && !automatic.size) {
+    if (!captured.size && !automatic.size) {
       port?.disconnect();
       port = null;
       chrome.offscreen.closeDocument().catch(() => {});
@@ -85,8 +83,8 @@ chrome.action.onClicked.addListener(async tab => {
 });
 
 chrome.tabs.onRemoved.addListener(id => {
-  if (attached.has(id)) send({ type: 'remove', id });
+  if (captured.has(id)) send({ type: 'remove', id });
 });
 chrome.tabs.onUpdated.addListener((id, info) => {
-  if (attached.has(id) && info.title) send({ type: 'title', id, title: info.title });
+  if (captured.has(id) && info.title) send({ type: 'title', id, title: info.title });
 });

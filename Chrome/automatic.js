@@ -1,11 +1,10 @@
 // Each playing frame owns one port. One slider controls all frames in its tab.
 const automatic = new Map();
-let captured = [];
 
 function publish() {
-  const rows = [...captured];
+  const rows = [...captured.values()];
   for (const [id, tab] of automatic) {
-    if (attached.has(id) || ![...tab.frames.values()].some(Boolean)) continue;
+    if (captured.has(id) || ![...tab.frames.values()].some(Boolean)) continue;
     rows.push({ id, title: tab.title, level: tab.level });
   }
   if (rows.length) {
@@ -18,6 +17,7 @@ function publish() {
 }
 
 function setPlayers(tab, level) {
+  if (tab.level === level) return;
   tab.level = level;
   for (const frame of tab.frames.keys()) frame.postMessage({ level });
 }

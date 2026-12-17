@@ -2,7 +2,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 host="$HOME/Applications/Mixy.app/Contents/MacOS/MixyChrome"
-test -x "$host"
+if [[ ! -x "$host" ]]; then host="/Applications/Mixy.app/Contents/MacOS/MixyChrome"; fi
+if [[ ! -x "$host" ]]; then
+  echo "Move Mixy.app to Applications before installing the extension." >&2
+  exit 1
+fi
 root="${1:-$HOME/Library/Application Support/Google/Chrome}"
 folder="$root/NativeMessagingHosts"
 mkdir -p "$folder"

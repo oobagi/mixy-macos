@@ -6,25 +6,7 @@ struct Panel: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack {
-                MasterKnob(level: Binding(get: { mixer.master }, set: mixer.setMaster))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Master").font(.callout).foregroundStyle(.primary.opacity(0.8))
-                    Text("\(Int((mixer.master * 100).rounded()))%")
-                        .font(.title3.weight(.semibold)).monospacedDigit()
-                }
-                Spacer()
-                Button(action: mixer.toggleMaster) {
-                    Image(systemName: mixer.master == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill")
-                        .frame(width: 28, height: 28)
-                }.buttonStyle(.plain)
-                    .accessibilityLabel(mixer.master == 0 ? "Unmute mix" : "Mute mix")
-                Divider().frame(height: 16)
-                Button { mixer.stop(); NSApp.terminate(nil) } label: {
-                    Image(systemName: "power").frame(width: 20, height: 20)
-                }.buttonStyle(.plain).foregroundStyle(.secondary).help("Quit Mixy")
-                .accessibilityLabel("Quit Mixy")
-            }
+            header
             Divider()
             if mixer.channels.isEmpty && chrome.tabs.isEmpty {
                 Text("Play audio to see apps here.")
@@ -48,6 +30,28 @@ struct Panel: View {
         .onAppear { mixer.refresh() }
     }
 
+    private var header: some View {
+        HStack {
+            MasterKnob(level: Binding(get: { mixer.master }, set: mixer.setMaster))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Master").font(.callout).foregroundStyle(.primary.opacity(0.8))
+                Text(mixer.master, format: .percent.precision(.fractionLength(0)))
+                    .font(.title3.weight(.semibold)).monospacedDigit()
+            }
+            Spacer()
+            Button(action: mixer.toggleMaster) {
+                Image(systemName: mixer.master == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill")
+                    .frame(width: 28, height: 28)
+            }.buttonStyle(.plain)
+                .accessibilityLabel(mixer.master == 0 ? "Unmute mix" : "Mute mix")
+            Divider().frame(height: 16)
+            Button { mixer.stop(); NSApp.terminate(nil) } label: {
+                Image(systemName: "power").frame(width: 20, height: 20)
+            }.buttonStyle(.plain).foregroundStyle(.secondary).help("Quit Mixy")
+            .accessibilityLabel("Quit Mixy")
+        }
+    }
+
     private var tabRows: some View {
         ForEach(chrome.tabs) { tab in
             VStack(spacing: 4) {
@@ -55,7 +59,7 @@ struct Panel: View {
                     Image(systemName: "macwindow")
                     Text(tab.title).lineLimit(1).truncationMode(.tail)
                     Spacer()
-                    Text("\(Int((tab.level * 100).rounded()))%")
+                    Text(tab.level, format: .percent.precision(.fractionLength(0)))
                         .monospacedDigit().foregroundStyle(.secondary)
                 }.frame(height: 22).help(tab.title)
                 Slider(value: Binding(get: { tab.level },
@@ -65,14 +69,14 @@ struct Panel: View {
         }
     }
 
-    func row(_ channel: Channel) -> some View {
+    private func row(_ channel: Channel) -> some View {
         let value = mixer.level(channel)
         return VStack(spacing: 4) {
             HStack(spacing: 7) {
                 Image(nsImage: channel.icon).resizable().frame(width: 22, height: 22)
                 Text(channel.name).fontWeight(.medium).lineLimit(1)
                 Spacer()
-                Text("\(Int((value * 100).rounded()))%").monospacedDigit()
+                Text(value, format: .percent.precision(.fractionLength(0))).monospacedDigit()
                     .font(.callout).foregroundStyle(.secondary)
             }
             HStack(spacing: 9) {

@@ -18,11 +18,11 @@ private struct ProcessGroup {
 @MainActor
 final class Mixer: ObservableObject {
     @Published private(set) var channels: [Channel] = []
-    @Published var levels = UserDefaults.standard.dictionary(forKey: "levels") as? [String: Double] ?? [:]
+    @Published private var levels = UserDefaults.standard.dictionary(forKey: "levels") as? [String: Double] ?? [:]
     @Published private(set) var errors: [String: OSStatus] = [:]
     @Published private(set) var master = UserDefaults.standard.object(forKey: "master") as? Double ?? 1
     private var lastMaster = 1.0
-    private var previous: [String: Double] = [:]
+    private var unmutedLevels: [String: Double] = [:]
     private var routes: [String: MixRoute] = [:]
     private var pendingStops: [String: DispatchWorkItem] = [:]
     private var output: String?
@@ -51,24 +51,32 @@ final class Mixer: ObservableObject {
 
     private func discoverChannels() -> [Channel] {
         let previous = Dictionary(uniqueKeysWithValues: channels.map { ($0.id, $0) })
-        let apps = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular }
-            .map { (app: $0, pid: $0.processIdentifier, bundle: $0.bundleIdentifier ?? "") }
-            .sorted { $0.bundle.count > $1.bundle.count }
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        let byPID = Dictionary(uniqueKeysWithValues: apps.map { ($0.processIdentifier, $0) })
+        let byBundle = Dictionary(apps.compactMap { app in
+            app.bundleIdentifier.map { ($0, app) }
+        }, uniquingKeysWith: { first, _ in first })
+
+        // Chrome and other apps play audio in helpers such as com.google.Chrome.helper.
+        func owner(of bundle: String) -> NSRunningApplication? {
+            var id = bundle[...]
+            while !id.isEmpty {
+                if let app = byBundle[String(id)] { return app }
+                guard let dot = id.lastIndex(of: ".") else { break }
+                id = id[..<dot]
+            }
+            return nil
+        }
+
         var groups: [String: ProcessGroup] = [:]
         for row in monitor.processes() {
             guard let pid = row["pid"] as? NSNumber, let object = row["id"] as? NSNumber,
                   let bundle = row["bundle"] as? String else { continue }
-            let parent = apps.first { candidate in
-                candidate.pid == pid.int32Value ||
-                    (!candidate.bundle.isEmpty && (bundle == candidate.bundle ||
-                        bundle.hasPrefix(candidate.bundle + ".")))
-            }
-            let process = parent?.app ?? NSRunningApplication(processIdentifier: pid.int32Value)
+            let process = byPID[pid.int32Value] ?? owner(of: bundle)
+                ?? NSRunningApplication(processIdentifier: pid.int32Value)
             guard let name = process?.localizedName ?? row["name"] as? String, !name.isEmpty else { continue }
             let key = process?.bundleIdentifier ?? "process.\(name)"
-            if groups[key] == nil { groups[key] = ProcessGroup(name: name, app: process) }
-            groups[key]?.processes.append(object)
+            groups[key, default: ProcessGroup(name: name, app: process)].processes.append(object)
             if (row["active"] as? NSNumber)?.boolValue == true { groups[key]?.active = true }
         }
         return groups.compactMap { key, group -> Channel? in
@@ -84,25 +92,27 @@ final class Mixer: ObservableObject {
     func refresh() {
         let next = discoverChannels()
         let device = MixOutput()
-        for old in channels {
-            let replacement = next.first { $0.id == old.id }
-            guard device != output || old.processes != replacement?.processes else { continue }
+        let processes = Dictionary(uniqueKeysWithValues: next.map { ($0.id, $0.processes) })
+        for old in channels where device != output || old.processes != processes[old.id] {
             releaseRoute(old.id)
             if errors[old.id] != nil { errors[old.id] = nil }
         }
         output = device
         if channels != next { channels = next }
-        for channel in next {
-            if channel.active {
-                pendingStops.removeValue(forKey: channel.id)?.cancel()
-                if routes[channel.id] == nil && errors[channel.id] == nil { apply(channel) }
-            } else if routes[channel.id] != nil && pendingStops[channel.id] == nil {
-                let key = channel.id
-                let work = DispatchWorkItem { [weak self] in self?.releaseRoute(key) }
-                pendingStops[key] = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
-            }
+        for channel in next { updateRoute(for: channel) }
+    }
+
+    private func updateRoute(for channel: Channel) {
+        let key = channel.id
+        if channel.active {
+            pendingStops.removeValue(forKey: key)?.cancel()
+            if routes[key] == nil && errors[key] == nil { apply(channel) }
+            return
         }
+        guard routes[key] != nil, pendingStops[key] == nil else { return }
+        let work = DispatchWorkItem { [weak self] in self?.releaseRoute(key) }
+        pendingStops[key] = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
     }
 
     func setMaster(_ value: Double) {
@@ -125,7 +135,7 @@ final class Mixer: ObservableObject {
         let key = channel.id
         let current = level(channel)
         guard current != value || errors[key] != nil else { return }
-        if value == 0, current > 0 { previous[key] = current }
+        if value == 0, current > 0 { unmutedLevels[key] = current }
         levels[key] = value
         UserDefaults.standard.set(levels, forKey: "levels")
         if errors[key] != nil { errors[key] = nil }
@@ -135,7 +145,7 @@ final class Mixer: ObservableObject {
     func level(_ channel: Channel) -> Double { levels[channel.id] ?? 1 }
 
     func toggle(_ channel: Channel) {
-        set(channel, level(channel) > 0 ? 0 : previous[channel.id] ?? 1)
+        set(channel, level(channel) > 0 ? 0 : unmutedLevels[channel.id] ?? 1)
     }
 
     private func apply(_ channel: Channel) {

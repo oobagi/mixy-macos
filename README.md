@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> &middot;
+  <a href="https://github.com/oobagi/mixy-macos/releases/latest/download/Mixy.zip">Download</a> &middot;
   <a href="#chrome-tabs">Chrome tabs</a> &middot;
   <a href="https://github.com/oobagi/mixy-macos/issues">Issues</a> &middot;
   <a href="LICENSE">License</a>
@@ -24,16 +24,9 @@
 
 ## Install
 
-You'll need macOS 14.4 or later and the Xcode Command Line Tools. If you're updating, quit Mixy first.
+[Download Mixy for Mac](https://github.com/oobagi/mixy-macos/releases/latest/download/Mixy.zip) · macOS 14.4 or later · Apple silicon and Intel
 
-```sh
-git clone https://github.com/oobagi/mixy-macos.git
-cd mixy-macos
-./build.sh
-mkdir -p ~/Applications
-ditto .build/Mixy.app ~/Applications/Mixy.app
-open ~/Applications/Mixy.app
-```
+Unzip the download, drag **Mixy.app** into **Applications**, and open it. If you're updating, quit Mixy first.
 
 Play something, then click the **M** in the menu bar. Drag the slider next to the app you want to turn down. The first time you do this, macOS may ask for permission to capture system audio. Mixy uses that access to adjust the volume and never saves the audio.
 
@@ -47,7 +40,7 @@ Play something, then click the **M** in the menu bar. Drag the slider next to th
 
 If you have two videos playing in Chrome, the Chrome slider turns down both. The optional extension gives each tab its own slider.
 
-1. From the repo folder, run `./Tools/install-chrome.sh`.
+1. [Download the Chrome extension](https://github.com/oobagi/mixy-macos/releases/latest/download/Mixy-Chrome.zip) and unzip it in Downloads. In Terminal, run `bash ~/Downloads/Mixy-Chrome/Tools/install-chrome.sh`.
 2. Open `chrome://extensions` in Chrome 116 or later. Turn on **Developer mode** and click **Load unpacked**.
 3. Press **⌘⇧G**, enter `~/Library/Application Support/Mixy/Chrome`, and select that folder.
 
@@ -59,6 +52,17 @@ Audio stays on your Mac. The extension sends tab titles, IDs and volume levels t
 
 Use the extension in one Chrome profile at a time. To update it, rerun the install script and click **Reload** on Mixy's card in `chrome://extensions`.
 
-## Development
+## Build from source
 
-Run `./test.sh` with Node.js and the Xcode Command Line Tools installed. The build uses ad hoc signing by default. To sign with a local certificate, set `SIGN_IDENTITY` before running `./build.sh`.
+Install the Xcode Command Line Tools, then run the following commands.
+
+```sh
+git clone https://github.com/oobagi/mixy-macos.git
+cd mixy-macos
+./build.sh
+mkdir -p ~/Applications
+ditto .build/Mixy.app ~/Applications/Mixy.app
+open ~/Applications/Mixy.app
+```
+
+Run `./test.sh` with Node.js installed. By default, the build targets your Mac and uses ad hoc signing. Set `ARCHS="arm64 x86_64"` for a universal build and `SIGN_IDENTITY` for Developer ID signing.
