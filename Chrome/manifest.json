@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Mixy",
+  "version": "1.1",
+  "minimum_chrome_version": "116",
+  "description": "Automatically show playing video and audio tabs in Mixy. Click for full tab capture on sites with custom audio.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqctFyrABBvO8YyGM8xD2eW7WpBThTvEL+zHXvMHZl1/Uuq82udT3NrbvZh2Dhzj1D2D+K8EQtpez88HVpQUhWEdOaXfreG5Vvf6A1OwdePELzSlr7AEED9vwfBuVtbYMILFv6HR6gkLxLoh88pSdmLkCpuapQDyfZAo82pU8ROWlyLTsXmuHlolZfoySt1VjW4yyvn485Pp3/bGu2wflJQK0fWTr1ifzRfZEjWYnMVQNt3zdjte/t2+yLd6yDweaBZNmlnKzLr2GgfcjCVSgnnQK8VmG3AAwoRKeuVJuz0YhZiw0Qo1DmuTQUGm4RxNrigskfH+zlj+oSsdqUYDg/QIDAQAB",
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "offscreen",
+    "nativeMessaging",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Use full tab capture in Mixy"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "mac": "MacCtrl+Shift+Y",
+        "default": "Ctrl+Shift+Y"
+      }
+    }
+  },
+  "icons": {
+    "128": "icon.png"
+  },
+  "host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ]
+}

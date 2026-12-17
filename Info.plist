@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Mixy</string>
+<key>CFBundleExecutable</key><string>Mixy</string>
+<key>CFBundleIdentifier</key><string>local.mixy.Mixy</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleIconFile</key><string>Mixy.icns</string>
+<key>LSUIElement</key><true/>
+<key>LSMinimumSystemVersion</key><string>14.4</string>
+<key>NSAudioCaptureUsageDescription</key><string>Mixy needs system audio access to adjust individual app volumes. Audio stays on this Mac and is never saved.</string>
+</dict></plist>
