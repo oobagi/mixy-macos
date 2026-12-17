@@ -128,7 +128,7 @@ static OSStatus render(AudioObjectID device, const AudioTimeStamp *now,
     Level *level = context;
     float target = atomic_load_explicit(&level->target, memory_order_relaxed);
     // Steady interleaved stereo needs one vectorizable pass and no gain ramp.
-    if (target == level->current && input->mNumberBuffers == 1 && output->mNumberBuffers == 1) {
+    if (target != 0 && target == level->current && input->mNumberBuffers == 1 && output->mNumberBuffers == 1) {
         const AudioBuffer *in = &input->mBuffers[0];
         AudioBuffer *out = &output->mBuffers[0];
         if (in->mNumberChannels == 2 && out->mNumberChannels == 2 &&
@@ -145,6 +145,7 @@ static OSStatus render(AudioObjectID device, const AudioTimeStamp *now,
         AudioBuffer *b = &output->mBuffers[i];
         if (b->mData) memset(b->mData, 0, b->mDataByteSize);
     }
+    if (target == 0 && level->current == 0) return noErr;
     if (!input->mNumberBuffers || !output->mNumberBuffers) return noErr;
     const AudioBuffer *src = &input->mBuffers[0];
     if (!src->mData || src->mNumberChannels != 2) return noErr;

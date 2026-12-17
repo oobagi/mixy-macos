@@ -53,9 +53,10 @@ struct MasterTest {
         mixer.refresh()
         precondition(MixRoute.active[2] == nil)
         precondition(mixer.channels.map(\.id) == [first.id] && !mixer.channels[0].active)
+        mixer.setMaster(0.4)
         MixMonitor.paused = false
         mixer.refresh()
-        precondition(MixRoute.active[2]?.gain == 0.6)
+        precondition(MixRoute.active[1]?.gain == 0.2 && MixRoute.active[2]?.gain == 0.4)
         mixer.setMaster(1)
         precondition(MixRoute.active[1]?.gain == 0.5 && MixRoute.active[2] == nil)
         mixer.stop()

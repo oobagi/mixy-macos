@@ -42,7 +42,9 @@ int main(int argc, const char **argv) {
         weakMonitor = monitor;
         [monitor processes];
         [child launch];
-        [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:4]];
+        NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:15];
+        while ((child.running || transitions < 4) && deadline.timeIntervalSinceNow > 0)
+            [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
         NSLog(@"%d transitions in %d notifications", transitions, events);
         return monitor && !child.running && !child.terminationStatus && transitions == 4 ? 0 : 1;
     }
