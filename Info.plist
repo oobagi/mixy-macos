@@ -5,8 +5,8 @@
 <key>CFBundleExecutable</key><string>Mixy</string>
 <key>CFBundleIdentifier</key><string>local.mixy.Mixy</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.1.1</string>
-<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>1.2.0</string>
+<key>CFBundleVersion</key><string>6</string>
 <key>CFBundleIconFile</key><string>Mixy.icns</string>
 <key>LSUIElement</key><true/>
 <key>LSMinimumSystemVersion</key><string>14.4</string>

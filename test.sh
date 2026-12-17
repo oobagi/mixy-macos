@@ -8,3 +8,5 @@ clang -fobjc-arc Tests/Monitor.m Sources/Audio.m -framework Foundation -framewor
 .build/monitor-test
 swiftc Sources/Mixer.swift Tests/Master.swift -o .build/master-test
 .build/master-test
+swiftc Sources/Updater.swift Tests/UpdateTest.swift -o .build/update-test-bin
+.build/update-test-bin

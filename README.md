@@ -24,7 +24,7 @@
 
 Turn down your music without turning down your call. Mixy gives each app its own slider and remembers where you left it.
 
-**[Mixy 1.1.1](https://github.com/oobagi/mixy-macos/releases/tag/v1.1.1) is a 1.2 MB download.** Mixy uses Core Audio directly, so there’s no extra driver or helper app to install. It only processes audio when you turn something down or mute it.
+**[Mixy 1.2.0](https://github.com/oobagi/mixy-macos/releases/tag/v1.2.0) is a 1.2 MB download.** Mixy uses Core Audio directly, so there’s no extra driver or helper app to install. It only processes audio when you turn something down or mute it.
 
 ## Install
 
@@ -39,6 +39,10 @@ Play something, then click the **M** in the menu bar. Drag the slider next to th
 - Click a speaker to mute. Click again to bring back the previous volume.
 - Drag the **Master** dial to change the overall volume without moving the app sliders. Double-click it to reset to 100%.
 - Click the power button to quit. Mixy remembers your app volumes for next time.
+
+## Updates
+
+Mixy checks GitHub at launch and every 24 hours. A dot on the menu bar icon means a new version is available. Click **Update available** to download it, verify the signature, and restart Mixy. If the app can’t update in place, the menu links to the download.
 
 ## Build from source
 

@@ -25,13 +25,25 @@ enum MixyMark {
         return wave
     }
 
-    static let menuIcon: NSImage = {
+    static let menuIcon = icon(badge: false)
+    static let updateIcon = icon(badge: true)
+
+    private static func icon(badge: Bool) -> NSImage {
         let image = NSImage(size: NSSize(width: 22, height: 18), flipped: false) { _ in
             NSColor.black.setStroke()
             wavePath().stroke()
+            if badge {
+                let dot = NSRect(x: 17, y: 13, width: 5, height: 5)
+                NSGraphicsContext.saveGraphicsState()
+                NSBezierPath(ovalIn: dot.insetBy(dx: -1.3, dy: -1.3)).addClip()
+                NSGraphicsContext.current?.cgContext.clear(dot.insetBy(dx: -2, dy: -2))
+                NSColor.black.setFill()
+                NSBezierPath(ovalIn: dot).fill()
+                NSGraphicsContext.restoreGraphicsState()
+            }
             return true
         }
         image.isTemplate = true
         return image
-    }()
+    }
 }
