@@ -24,7 +24,7 @@
 
 Turn down your music without turning down your call. Mixy gives each app its own slider and remembers where you left it.
 
-**[Mixy 1.3.0](https://github.com/oobagi/mixy-macos/releases/tag/v1.3.0) is a 1.2 MB download.** Mixy uses Core Audio directly, so there’s no extra driver or helper app to install. It only processes audio when you turn something down or mute it.
+**[Mixy 1.3.1](https://github.com/oobagi/mixy-macos/releases/tag/v1.3.1) is a 1.2 MB download.** Mixy uses Core Audio directly, so there’s no extra driver or helper app to install. It only processes audio when you turn something down or mute it.
 
 ## Install
 
