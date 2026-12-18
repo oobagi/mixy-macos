@@ -13,11 +13,13 @@ final class MenuBar: NSObject, NSApplicationDelegate {
     private let mixer = Mixer()
     private let updater = Updater()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let popover = NSPopover()
+    private let panel = MixerPanel()
     private var iconObserver: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let button = item.button else { return }
+        button.wantsLayer = true
+        button.layer?.cornerRadius = button.bounds.height / 2
         button.target = self
         button.action = #selector(clicked)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -25,24 +27,28 @@ final class MenuBar: NSObject, NSApplicationDelegate {
             button?.image = release == nil ? MixyMark.menuIcon : MixyMark.updateIcon
             button?.setAccessibilityLabel(release == nil ? "Mixy" : "Mixy, update available")
         }
-        popover.behavior = .transient
-        popover.contentViewController = NSHostingController(rootView:
+        panel.setContent(
             Panel(mixer: mixer, updater: updater) { [weak self] in
                 self?.menu().popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+            }
+            .fixedSize()
+            .onGeometryChange(for: CGSize.self, of: { $0.size }) { [weak panel] size in
+                panel?.resize(to: size)
             })
     }
 
     @objc private func clicked(_ button: NSStatusBarButton) {
         let event = NSApp.currentEvent
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
-            popover.performClose(nil)
+            panel.orderOut(nil)
             item.menu = menu()
             defer { item.menu = nil }
             button.performClick(nil)
-        } else if popover.isShown {
-            popover.performClose(nil)
+        } else if panel.isVisible {
+            panel.orderOut(nil)
         } else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            mixer.refresh()
+            panel.show(below: button)
         }
     }
 
@@ -65,13 +71,13 @@ final class MenuBar: NSObject, NSApplicationDelegate {
     }
 
     @objc private func about() {
-        popover.performClose(nil)
+        panel.orderOut(nil)
         NSApp.activate()
         NSApp.orderFrontStandardAboutPanel(nil)
     }
 
     @objc private func checkUpdates() {
-        popover.performClose(nil)
+        panel.orderOut(nil)
         Task {
             do {
                 try await updater.check(manual: true)
@@ -117,4 +123,64 @@ final class MenuBar: NSObject, NSApplicationDelegate {
     @objc private func quit() { NSApp.terminate(nil) }
 
     func applicationWillTerminate(_ notification: Notification) { mixer.stop() }
+}
+
+private final class MixerPanel: NSPanel {
+    private weak var anchor: NSStatusBarButton?
+    private let backdrop = NSVisualEffectView()
+
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                   backing: .buffered, defer: false)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        level = .popUpMenu
+        backdrop.material = .menu
+        backdrop.blendingMode = .behindWindow
+        backdrop.state = .active
+        backdrop.wantsLayer = true
+        backdrop.layer?.cornerRadius = 15
+        backdrop.layer?.cornerCurve = .continuous
+        backdrop.layer?.masksToBounds = true
+        backdrop.layer?.borderWidth = 0.5
+        backdrop.layer?.borderColor = NSColor.gray.withAlphaComponent(0.55).cgColor
+        contentView = backdrop
+        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+    }
+
+    func setContent(_ content: some View) {
+        let host = NSHostingView(rootView: content)
+        host.autoresizingMask = [.width, .height]
+        host.frame = backdrop.bounds
+        backdrop.addSubview(host)
+    }
+
+    override var canBecomeKey: Bool { true }
+
+    func show(below button: NSStatusBarButton) {
+        anchor = button
+        guard let host = backdrop.subviews.first else { return }
+        resize(to: host.fittingSize)
+        makeKeyAndOrderFront(nil)
+        button.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.16).cgColor
+    }
+
+    func resize(to size: CGSize) {
+        guard let window = anchor?.window, let screen = window.screen else { return }
+        let bounds = screen.frame
+        let x = min(max(window.frame.midX - size.width / 2, bounds.minX + 4), bounds.maxX - size.width - 4)
+        let top = min(window.frame.minY, screen.visibleFrame.maxY)
+        setFrame(NSRect(x: x.rounded(), y: top - size.height, width: size.width, height: size.height), display: true)
+        invalidateShadow()
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        anchor?.layer?.backgroundColor = nil
+        anchor = nil
+        if isVisible { orderOut(nil) }
+    }
+
+    override func cancelOperation(_ sender: Any?) { orderOut(nil) }
 }

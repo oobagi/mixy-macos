@@ -35,7 +35,6 @@ struct Panel: View {
             }
         }
         .padding(16).frame(width: 292)
-        .onAppear { mixer.refresh() }
     }
 
     private var header: some View {
