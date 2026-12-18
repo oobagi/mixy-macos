@@ -18,13 +18,15 @@ struct Release: Decodable {
             assets.contains { $0.name == "Mixy.zip" && $0.digest != nil }
     }
 
-    static func latest() async throws -> Release {
+    static func latest(refresh: Bool = false) async throws -> Release {
         let url = URL(string: "https://api.github.com/repos/oobagi/mixy-macos/releases/latest")!
-        return try JSONDecoder().decode(Release.self, from: await fetch(url))
+        return try JSONDecoder().decode(Release.self, from: await fetch(url, refresh: refresh))
     }
 
-    private static func fetch(_ url: URL) async throws -> Data {
-        let (data, response) = try await URLSession.shared.data(from: url)
+    private static func fetch(_ url: URL, refresh: Bool = false) async throws -> Data {
+        var request = URLRequest(url: url)
+        if refresh { request.cachePolicy = .reloadIgnoringLocalCacheData }
+        let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return data
     }
@@ -81,14 +83,23 @@ final class Updater: ObservableObject {
     @Published private(set) var installing = false
     @Published private(set) var failed = false
 
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    private(set) var checking = false
+
+    func check(manual: Bool = false) async throws {
+        guard !checking, !installing else { return }
+        checking = true
+        defer { checking = false }
+        let latest = try await Release.latest(refresh: manual)
+        guard !installing else { return }
+        release = latest.isNewer(than: version) ? latest : nil
+        failed = false
+    }
+
     init() {
-        guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return }
         Task { [weak self] in
             while self != nil {
-                if let latest = try? await Release.latest(), self?.installing == false {
-                    self?.release = latest.isNewer(than: version) ? latest : nil
-                    self?.failed = false
-                }
+                try? await self?.check()
                 do { try await Task.sleep(for: .seconds(24 * 3600), tolerance: .seconds(60)) }
                 catch { return }
             }

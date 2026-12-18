@@ -4,6 +4,8 @@ struct Panel: View {
     @ObservedObject var mixer: Mixer
     @ObservedObject var updater: Updater
 
+    let showMenu: () -> Void
+
     var body: some View {
         VStack(spacing: 12) {
             header
@@ -51,10 +53,10 @@ struct Panel: View {
             }.buttonStyle(.plain)
                 .accessibilityLabel(mixer.master == 0 ? "Unmute mix" : "Mute mix")
             Divider().frame(height: 16)
-            Button { mixer.stop(); NSApp.terminate(nil) } label: {
-                Image(systemName: "power").frame(width: 20, height: 20)
-            }.buttonStyle(.plain).foregroundStyle(.secondary).disabled(updater.installing).help("Quit Mixy")
-            .accessibilityLabel("Quit Mixy")
+            Button(action: showMenu) {
+                Image(systemName: "gearshape").frame(width: 20, height: 20)
+            }.buttonStyle(.plain).foregroundStyle(.secondary)
+                .help("Mixy options").accessibilityLabel("Mixy options")
         }
     }
 
@@ -83,19 +85,5 @@ struct Panel: View {
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-}
-
-@main
-struct Mixy: App {
-    @StateObject private var mixer = Mixer()
-    @StateObject private var updater = Updater()
-    var body: some Scene {
-        MenuBarExtra {
-            Panel(mixer: mixer, updater: updater)
-        } label: {
-            Image(nsImage: updater.release == nil ? MixyMark.menuIcon : MixyMark.updateIcon)
-                .accessibilityLabel(updater.release == nil ? "Mixy" : "Mixy, update available")
-        }.menuBarExtraStyle(.window)
     }
 }
