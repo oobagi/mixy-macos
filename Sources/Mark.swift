@@ -1,8 +1,15 @@
 import AppKit
 
-enum MixyMark {
-    // A continuous waveform with two peaks forming the M.
-    static func wavePath() -> NSBezierPath {
+/// Mixy's M: one continuous waveform with two peaks, drawn in a 22 by 18 box.
+enum Mark {
+    static let color = NSColor(srgbRed: 0.14, green: 0.76, blue: 0.69, alpha: 1)
+    static let tile = [
+        NSColor(srgbRed: 0.02, green: 0.39, blue: 0.46, alpha: 1),
+        NSColor(srgbRed: 0.05, green: 0.58, blue: 0.54, alpha: 1),
+        NSColor(srgbRed: 0.15, green: 0.8, blue: 0.71, alpha: 1),
+    ]
+
+    static func draw(_ color: NSColor) {
         let wave = NSBezierPath()
         wave.lineWidth = 2.6
         wave.lineCapStyle = .round
@@ -22,28 +29,16 @@ enum MixyMark {
                    controlPoint1: NSPoint(x: 17.6, y: 15),
                    controlPoint2: NSPoint(x: 17.2, y: 6))
         wave.line(to: NSPoint(x: 20.5, y: 6))
-        return wave
+        color.setStroke()
+        wave.stroke()
     }
 
-    static let menuIcon = icon(badge: false)
-    static let updateIcon = icon(badge: true)
-
-    private static func icon(badge: Bool) -> NSImage {
+    static let menuIcon: NSImage = {
         let image = NSImage(size: NSSize(width: 22, height: 18), flipped: false) { _ in
-            NSColor.black.setStroke()
-            wavePath().stroke()
-            if badge {
-                let dot = NSRect(x: 17, y: 13, width: 5, height: 5)
-                NSGraphicsContext.saveGraphicsState()
-                NSBezierPath(ovalIn: dot.insetBy(dx: -1.3, dy: -1.3)).addClip()
-                NSGraphicsContext.current?.cgContext.clear(dot.insetBy(dx: -2, dy: -2))
-                NSColor.black.setFill()
-                NSBezierPath(ovalIn: dot).fill()
-                NSGraphicsContext.restoreGraphicsState()
-            }
+            draw(.black)
             return true
         }
         image.isTemplate = true
         return image
-    }
+    }()
 }

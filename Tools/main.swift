@@ -1,6 +1,6 @@
 import AppKit
 
-// Draw every Finder size from the same vector as the menu bar template.
+// Draws every Finder size from the same vector as the menu bar icon.
 func icon(pixels: Int) -> Data {
     let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,
         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -17,14 +17,10 @@ func icon(pixels: Int) -> Data {
     context.saveGState()
     context.setShadow(offset: CGSize(width: 0, height: -1.4 * scale), blur: 3 * scale,
                       color: NSColor.black.withAlphaComponent(0.24).cgColor)
-    NSColor.systemTeal.setFill()
+    Mark.color.setFill()
     tile.fill()
     context.restoreGState()
-    NSGradient(colors: [
-        NSColor(srgbRed: 0.02, green: 0.39, blue: 0.46, alpha: 1),
-        NSColor(srgbRed: 0.05, green: 0.58, blue: 0.54, alpha: 1),
-        NSColor(srgbRed: 0.15, green: 0.8, blue: 0.71, alpha: 1)
-    ])!.draw(in: tile, angle: 75)
+    NSGradient(colors: Mark.tile)!.draw(in: tile, angle: 75)
     tile.addClip()
     NSColor.white.withAlphaComponent(0.24).setStroke()
     tile.lineWidth = 2
@@ -33,15 +29,14 @@ func icon(pixels: Int) -> Data {
     context.translateBy(x: 64, y: 64)
     context.scaleBy(x: 3.5, y: 3.5)
     context.translateBy(x: -11, y: -9)
-    NSColor.white.setStroke()
-    MixyMark.wavePath().stroke()
+    Mark.draw(.white)
     return bitmap.representation(using: .png, properties: [:])!
 }
 
+let folder = CommandLine.arguments[1]
 for size in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
         let suffix = scale == 1 ? "" : "@2x"
-        let name = ".build/Mixy.iconset/icon_\(size)x\(size)\(suffix).png"
-        try icon(pixels: size * scale).write(to: URL(fileURLWithPath: name))
+        try icon(pixels: size * scale).write(to: URL(fileURLWithPath: "\(folder)/icon_\(size)x\(size)\(suffix).png"))
     }
 }

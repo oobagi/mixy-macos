@@ -31,12 +31,9 @@ final class MixRoute {
 struct MasterTest {
     @MainActor static func main() {
         let prefs = UserDefaults.standard
-        prefs.removeObject(forKey: "master")
-        prefs.removeObject(forKey: "levels")
-        defer {
-            prefs.removeObject(forKey: "master")
-            prefs.removeObject(forKey: "levels")
-        }
+        let clear = { ["master", "levels", "hiddenApps", MixerKey.newLevel, MixerKey.loudestFirst].forEach(prefs.removeObject) }
+        clear()
+        defer { clear() }
         let mixer = Mixer()
         let first = mixer.channels[0]
         mixer.set(first, 0.5)
@@ -59,7 +56,21 @@ struct MasterTest {
         precondition(MixRoute.active[1]?.gain == 0.2 && MixRoute.active[2]?.gain == 0.4)
         mixer.setMaster(1)
         precondition(MixRoute.active[1]?.gain == 0.5 && MixRoute.active[2] == nil)
+
+        mixer.setHidden(first.id, true)
+        precondition(MixRoute.active[1] == nil && !mixer.channels.contains { $0.id == first.id })
+        precondition(mixer.knownApps.contains { $0.id == first.id })
+        mixer.setHidden(first.id, false)
+        precondition(MixRoute.active[1]?.gain == 0.5)
+
+        prefs.set(true, forKey: MixerKey.loudestFirst)
+        mixer.refresh()
+        precondition(mixer.channels.first?.id != first.id)
+        prefs.set(0.25, forKey: MixerKey.newLevel)
+        MixMonitor.count = 3
+        mixer.refresh()
+        precondition(MixRoute.active[3]?.gain == 0.25)
         mixer.stop()
-        print("Master gain, new playback, mute, restore and bypass passed.")
+        print("Master gain, new playback, mute, restore, bypass, hidden apps, sorting and new app volume passed.")
     }
 }

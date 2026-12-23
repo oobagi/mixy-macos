@@ -1,5 +1,13 @@
 import SwiftUI
 
+enum MixerKey {
+    static let showsVolume = "showsVolume"
+    static let appColors = "appColors"
+    static let remembers = "remembersVolumes"
+    static let newLevel = "newAppVolume"
+    static let loudestFirst = "loudestFirst"
+}
+
 struct Channel: Identifiable, Equatable {
     let id: String
     let name: String
@@ -42,7 +50,46 @@ final class Mixer: ObservableObject {
         }
     }
 
-    init() { refresh() }
+    /// Apps left out of the mixer. They always play at full volume.
+    @Published private(set) var hidden = Set(UserDefaults.standard.stringArray(forKey: "hiddenApps") ?? [])
+    private var tints: [String: Color] = [:]
+
+    init() {
+        if UserDefaults.standard.object(forKey: MixerKey.remembers) as? Bool == false {
+            levels = [:]
+            master = 1
+        }
+        refresh()
+    }
+
+    private static let plainIcon = NSImage(systemSymbolName: "waveform", accessibilityDescription: nil)!
+    private var newLevel: Double { UserDefaults.standard.object(forKey: MixerKey.newLevel) as? Double ?? 1 }
+
+    /// The mixer's apps, plus hidden ones.
+    var knownApps: [(id: String, name: String, icon: NSImage)] {
+        let shown = channels.map { ($0.id, $0.name, $0.icon) }
+        let others = hidden.map { id -> (String, String, NSImage) in
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
+                return (id, id.replacingOccurrences(of: "process.", with: ""), Self.plainIcon)
+            }
+            return (id, url.deletingPathExtension().lastPathComponent, NSWorkspace.shared.icon(forFile: url.path))
+        }
+        return (shown + others).sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }
+    }
+
+    func setHidden(_ id: String, _ hide: Bool) {
+        if hide { hidden.insert(id) } else { hidden.remove(id) }
+        UserDefaults.standard.set(hidden.sorted(), forKey: "hiddenApps")
+        if hide { releaseRoute(id) }
+        refresh()
+    }
+
+    func tint(_ channel: Channel) -> Color {
+        if let tint = tints[channel.id] { return tint }
+        let tint = dominantColor(channel.icon)
+        tints[channel.id] = tint
+        return tint
+    }
 
     private func releaseRoute(_ key: String) {
         pendingStops.removeValue(forKey: key)?.cancel()
@@ -85,12 +132,15 @@ final class Mixer: ObservableObject {
         }
         return groups.compactMap { key, group -> Channel? in
             let old = previous[key]
-            guard group.active || (old != nil && (levels[key] ?? 1) < 1) else { return nil }
+            guard !hidden.contains(key), group.active || (old != nil && (levels[key] ?? newLevel) < 1) else { return nil }
             let icon = old?.icon ?? group.app?.icon
-                ?? NSImage(systemSymbolName: "waveform", accessibilityDescription: nil)!
+                ?? Self.plainIcon
             return Channel(id: key, name: group.name, icon: icon,
                            processes: group.processes, active: group.active)
-        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }.sorted {
+            if UserDefaults.standard.bool(forKey: MixerKey.loudestFirst), level($0) != level($1) { return level($0) > level($1) }
+            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
     }
 
     func refresh() {
@@ -148,7 +198,7 @@ final class Mixer: ObservableObject {
         apply(channel)
     }
 
-    func level(_ channel: Channel) -> Double { levels[channel.id] ?? 1 }
+    func level(_ channel: Channel) -> Double { levels[channel.id] ?? newLevel }
 
     func toggle(_ channel: Channel) {
         set(channel, level(channel) > 0 ? 0 : unmutedLevels[channel.id] ?? 1)
