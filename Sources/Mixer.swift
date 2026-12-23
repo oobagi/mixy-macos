@@ -72,7 +72,7 @@ final class Mixer: ObservableObject {
             guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
                 return (id, id.replacingOccurrences(of: "process.", with: ""), Self.plainIcon)
             }
-            return (id, url.deletingPathExtension().lastPathComponent, NSWorkspace.shared.icon(forFile: url.path))
+            return (id, url.deletingPathExtension().lastPathComponent, NSWorkspace.shared.icon(forFile: url.path).thumbnail)
         }
         return (shown + others).sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }
     }
@@ -133,8 +133,7 @@ final class Mixer: ObservableObject {
         return groups.compactMap { key, group -> Channel? in
             let old = previous[key]
             guard !hidden.contains(key), group.active || (old != nil && (levels[key] ?? newLevel) < 1) else { return nil }
-            let icon = old?.icon ?? group.app?.icon
-                ?? Self.plainIcon
+            let icon = old?.icon ?? group.app?.icon?.thumbnail ?? Self.plainIcon
             return Channel(id: key, name: group.name, icon: icon,
                            processes: group.processes, active: group.active)
         }.sorted {
