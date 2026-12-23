@@ -6,7 +6,7 @@ clang -O2 -fobjc-arc Tests/Render.m -framework Foundation -framework CoreAudio -
 .build/render-test
 clang -fobjc-arc Tests/Monitor.m Sources/Audio.m -framework Foundation -framework AVFoundation -framework CoreAudio -o .build/monitor-test
 .build/monitor-test
-swiftc Sources/Mixer.swift Tests/Master.swift -o .build/master-test
+swiftc -swift-version 5 Sources/Mixer.swift Sources/Tint.swift Tests/Master.swift -o .build/master-test
 .build/master-test
-swiftc Sources/Updater.swift Tests/UpdateTest.swift -o .build/update-test-bin
+swiftc -swift-version 5 -parse-as-library Sources/Shell/*.swift Sources/Mark.swift Tests/UpdateTest.swift -o .build/update-test-bin
 .build/update-test-bin

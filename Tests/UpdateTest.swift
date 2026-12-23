@@ -5,7 +5,7 @@ struct UpdateTest {
     static func main() throws {
         func available(_ tag: String, name: String = "Mixy.zip", digest: String? = "sha256:test") -> Bool {
             let asset = Release.Asset(name: name, digest: digest)
-            return Release(tag_name: tag, assets: [asset]).isNewer(than: "1.1.9")
+            return Release(tag_name: tag, assets: [asset]).isNewer(than: "1.1.9", archive: "Mixy.zip")
         }
 
         precondition(available("v1.1.10"))

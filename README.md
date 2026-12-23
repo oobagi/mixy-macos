@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/oobagi/mixy-macos/releases/latest/download/Mixy.zip">Download</a> &middot;
-  <a href="#using-mixy">Controls</a> &middot;
+  <a href="#settings">Settings</a> &middot;
   <a href="https://github.com/oobagi/mixy-macos/issues">Issues</a> &middot;
   <a href="LICENSE">License</a>
 </p>
@@ -20,41 +20,61 @@
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
 </p>
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/panel-dark.png">
+    <img src="assets/panel-light.png" width="364" alt="Mixy’s panel, with a master dial and a volume bar for each app">
+  </picture>
+</p>
 
 Turn down your music without turning down your call. Mixy gives each app its own slider and remembers where you left it.
 
-**[Mixy 1.3.1](https://github.com/oobagi/mixy-macos/releases/tag/v1.3.1) is a 1.2 MB download.** Mixy uses Core Audio directly, so there’s no extra driver or helper app to install. It only processes audio when you turn something down or mute it.
+It uses Core Audio directly, so there’s no extra driver or helper app to install. It only processes audio when you turn something down or mute it.
 
 ## Install
 
 [Download Mixy for Mac](https://github.com/oobagi/mixy-macos/releases/latest/download/Mixy.zip) · macOS 14.4 or later · Apple silicon and Intel
 
-Unzip the download, drag **Mixy.app** into **Applications**, and open it. If you're updating, quit Mixy first.
+Unzip the download, drag **Mixy.app** into **Applications**, and open it.
 
-Play something, then click the **M** in the menu bar. Drag the slider next to the app you want to turn down. The first time you do this, macOS may ask for permission to capture system audio. Mixy uses that access to adjust the volume and never saves the audio.
+The first time you turn an app down, macOS may ask for permission to capture system audio. Mixy uses that access to adjust the volume and never saves the audio.
 
 ## Using Mixy
 
-- Click a speaker to mute. Click again to bring back the previous volume.
-- Drag the **Master** dial to change the overall volume without moving the app sliders. Double-click it to reset to 100%.
-- Click the gear or right-click the menu bar icon to see the version, check for updates, turn on **Launch at Login**, or quit. Mixy remembers your app volumes.
+- Drag anywhere on an app’s bar to set its volume. Click its speaker to mute it, and again to bring the volume back.
+- Drag the **Master** dial to change everything at once without moving the bars. Double-click it to reset to 100%.
+- Option-click the menu bar icon to mute or unmute everything.
+
+## Settings
+
+Click the gear, or right-click the menu bar icon, and choose **Settings**.
+
+- Hide apps you never want in the mixer.
+- Choose the starting volume for new apps, and whether Mixy remembers volumes after quitting.
+- Sort apps by name or volume, and color each bar to match its app or keep them all one color.
+- Show the master volume in the menu bar.
+- Pick a light or dark panel and any color.
+- Set a keyboard shortcut that opens the panel from anywhere.
+- Turn on **Launch at Login**.
+
+macOS hides menu bar icons that don’t fit beside the notch. If Mixy’s icon goes missing, the shortcut still works, and so does opening the app again.
 
 ## Updates
 
-Mixy checks GitHub at launch and every 24 hours. A dot on the menu bar icon means a new version is available. Click **Update available** to download it, verify the signature, and restart Mixy. If the app can’t update in place, the menu links to the download.
+Mixy checks GitHub at launch and once a day, which you can turn off. A dot on the menu bar icon means a new version is out. Click **Update** in the panel to download it, verify its signature, and restart.
 
 ## Build from source
 
-Install the Xcode Command Line Tools, then run the following commands.
+Install the Xcode Command Line Tools, then run:
 
 ```sh
 git clone https://github.com/oobagi/mixy-macos.git
 cd mixy-macos
-./build.sh
-mkdir -p ~/Applications
-ditto .build/Mixy.app ~/Applications/Mixy.app
-open ~/Applications/Mixy.app
+./build.sh --install
 ```
 
-Run `./test.sh`. By default, the build targets your Mac and uses ad hoc signing. Set `ARCHS="arm64 x86_64"` for a universal build and `SIGN_IDENTITY` for Developer ID signing.
+This builds Mixy for your Mac, copies it to `~/Applications`, and opens it. `./test.sh` runs the tests.
+
+## More menu bar apps
+
+[Headroom](https://github.com/oobagi/headroom-macos), which shows what’s slowing your Mac down and [Cappuccino](https://github.com/oobagi/cappuccino-macos), which keeps your Mac awake.

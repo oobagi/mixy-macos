@@ -10,16 +10,16 @@ struct Release: Decodable {
     let tag_name: String
     let assets: [Asset]
     var version: String { String(tag_name.dropFirst()) }
-    static let page = URL(string: "https://github.com/oobagi/mixy-macos/releases/latest")!
+    static let page = App.page.appending(path: "releases/latest")
 
-    func isNewer(than current: String) -> Bool {
+    func isNewer(than current: String, archive: String = "\(App.name).zip") -> Bool {
         tag_name.range(of: #"^v[0-9]+\.[0-9]+\.[0-9]+$"#, options: .regularExpression) != nil &&
             version.compare(current, options: .numeric) == .orderedDescending &&
-            assets.contains { $0.name == "Mixy.zip" && $0.digest != nil }
+            assets.contains { $0.name == archive && $0.digest != nil }
     }
 
     static func latest(refresh: Bool = false) async throws -> Release {
-        let url = URL(string: "https://api.github.com/repos/oobagi/mixy-macos/releases/latest")!
+        let url = URL(string: "https://api.github.com/repos/\(App.repository)/releases/latest")!
         return try JSONDecoder().decode(Release.self, from: await fetch(url, refresh: refresh))
     }
 
@@ -32,10 +32,11 @@ struct Release: Decodable {
     }
 
     func install(over app: URL) async throws {
-        let url = Release.page.deletingLastPathComponent().appending(path: "download/\(tag_name)/Mixy.zip")
+        let zip = "\(App.name).zip"
+        let url = Release.page.deletingLastPathComponent().appending(path: "download/\(tag_name)/\(zip)")
         let data = try await Self.fetch(url)
         let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-        guard assets.contains(where: { $0.name == "Mixy.zip" && $0.digest == "sha256:" + hash })
+        guard assets.contains(where: { $0.name == zip && $0.digest == "sha256:" + hash })
         else { throw URLError(.cannotDecodeContentData) }
 
         let files = FileManager.default
@@ -43,11 +44,11 @@ struct Release: Decodable {
                                   appropriateFor: app, create: true)
         var cleanup = true
         defer { if cleanup { try? files.removeItem(at: stage) } }
-        let archive = stage.appending(path: "Mixy.zip")
+        let archive = stage.appending(path: zip)
         try data.write(to: archive)
         let unpack = try Process.run(URL(fileURLWithPath: "/usr/bin/ditto"), arguments: ["-x", "-k", archive.path, stage.path])
         unpack.waitUntilExit()
-        let candidate = stage.appending(path: "Mixy.app")
+        let candidate = stage.appending(path: "\(App.name).app")
         guard unpack.terminationStatus == 0, Self.trusted(candidate),
               Bundle(url: candidate)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == version
         else { throw CocoaError(.fileReadCorruptFile) }
@@ -83,7 +84,6 @@ final class Updater: ObservableObject {
     @Published private(set) var installing = false
     @Published private(set) var failed = false
 
-    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     private(set) var checking = false
 
     func check(manual: Bool = false) async throws {
@@ -92,14 +92,14 @@ final class Updater: ObservableObject {
         defer { checking = false }
         let latest = try await Release.latest(refresh: manual)
         guard !installing else { return }
-        release = latest.isNewer(than: version) ? latest : nil
+        release = latest.isNewer(than: App.version) ? latest : nil
         failed = false
     }
 
     init() {
         Task { [weak self] in
             while self != nil {
-                try? await self?.check()
+                if UserDefaults.standard.object(forKey: Key.autoUpdate) as? Bool ?? true { try? await self?.check() }
                 do { try await Task.sleep(for: .seconds(24 * 3600), tolerance: .seconds(60)) }
                 catch { return }
             }

@@ -5,9 +5,10 @@
 <key>CFBundleExecutable</key><string>Mixy</string>
 <key>CFBundleIdentifier</key><string>local.mixy.Mixy</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.3.1</string>
-<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>2.0.0</string>
+<key>CFBundleVersion</key><string>9</string>
 <key>CFBundleIconFile</key><string>Mixy.icns</string>
+<key>UpdateRepository</key><string>oobagi/mixy-macos</string>
 <key>LSUIElement</key><true/>
 <key>LSMinimumSystemVersion</key><string>14.4</string>
 <key>NSAudioCaptureUsageDescription</key><string>Mixy needs system audio access to adjust individual app volumes. Audio stays on this Mac and is never saved.</string>

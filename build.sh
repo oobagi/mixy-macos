@@ -1,33 +1,48 @@
 #!/bin/bash
+# Builds the app into .build. Pass --install to also copy it to ~/Applications and open it.
 set -euo pipefail
 cd "$(dirname "$0")"
-export MACOSX_DEPLOYMENT_TARGET=14.4
+plist() { /usr/libexec/PlistBuddy -c "Print $1" Info.plist; }
+name=$(plist CFBundleName)
+minimum=$(plist LSMinimumSystemVersion)
+export MACOSX_DEPLOYMENT_TARGET=$minimum
 mkdir -p .build
 stage=$(mktemp -d .build/stage.XXXXXX)
-app="$stage/Mixy.app"
+trap 'rm -rf "$stage"' EXIT
+app="$stage/$name.app"
 bin="$app/Contents/MacOS"
-mkdir -p "$bin" "$app/Contents/Resources" .build/Mixy.iconset
-swiftc Sources/MixyMark.swift Tools/main.swift -o .build/make-icon
-.build/make-icon
-iconutil -c icns .build/Mixy.iconset -o "$app/Contents/Resources/Mixy.icns"
+mkdir -p "$bin" "$app/Contents/Resources" "$stage/$name.iconset"
+swiftc -swift-version 5 Sources/Mark.swift Tools/main.swift -o "$stage/make-icon"
+"$stage/make-icon" "$stage/$name.iconset"
+iconutil -c icns "$stage/$name.iconset" -o "$app/Contents/Resources/$name.icns"
 cp Info.plist "$app/Contents/"
 
 read -ra archs <<< "${ARCHS:-$(uname -m)}"
 slices=()
 for arch in "${archs[@]}"; do
-    target="$arch-apple-macosx$MACOSX_DEPLOYMENT_TARGET"
-    mkdir -p ".build/$arch"
-    clang -target "$target" -O2 -fobjc-arc -c Sources/Audio.m -o ".build/$arch/Audio.o"
-    swiftc -target "$target" -parse-as-library -O -whole-module-optimization -import-objc-header Sources/Audio.h \
-        Sources/*.swift ".build/$arch/Audio.o" -framework CoreAudio -o ".build/$arch/Mixy"
-    slices+=(".build/$arch/Mixy")
+    target="$arch-apple-macosx$minimum"
+    extra=()
+    if [[ -f Sources/Audio.m ]]; then
+        clang -target "$target" -O2 -fobjc-arc -c Sources/Audio.m -o "$stage/Audio-$arch.o"
+        extra=(-import-objc-header Sources/Audio.h "$stage/Audio-$arch.o" -framework CoreAudio)
+    fi
+    swiftc -target "$target" -swift-version 5 -parse-as-library -O -whole-module-optimization \
+        Sources/*.swift Sources/Shell/*.swift ${extra[@]+"${extra[@]}"} -o "$stage/$name-$arch"
+    slices+=("$stage/$name-$arch")
 done
-lipo -create "${slices[@]}" -output "$bin/Mixy"
-
-strip -x "$bin/Mixy"
+lipo -create "${slices[@]}" -output "$bin/$name"
+strip -x "$bin/$name"
 
 sign=(codesign --force --sign "${SIGN_IDENTITY:--}")
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then sign+=(--options runtime --timestamp); fi
 "${sign[@]}" "$app"
-if [[ -d .build/Mixy.app ]]; then mv .build/Mixy.app "$stage/previous.bundle"; fi
-mv "$app" .build/Mixy.app
+rm -rf ".build/$name.app"
+mv "$app" ".build/$name.app"
+
+if [[ "${1:-}" == "--install" ]]; then
+    pkill -x "$name" || true
+    mkdir -p ~/Applications
+    rm -rf ~/Applications/"$name.app"
+    ditto ".build/$name.app" ~/Applications/"$name.app"
+    open ~/Applications/"$name.app"
+fi

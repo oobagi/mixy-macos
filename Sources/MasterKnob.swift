@@ -2,21 +2,22 @@ import SwiftUI
 
 struct MasterKnob: View {
     @Binding var level: Double
+    @Environment(\.accent) private var accent
     @State private var start: Double?
 
     var body: some View {
         let arc = Circle().trim(from: 0, to: 0.75)
-        let stroke = StrokeStyle(lineWidth: 3.5, lineCap: .round)
+        let stroke = StrokeStyle(lineWidth: 4.5, lineCap: .round)
         ZStack {
             arc.stroke(.secondary.opacity(0.25), style: stroke)
             Circle().trim(from: 0, to: 0.75 * level)
-                .stroke(Color(red: 0.14, green: 0.76, blue: 0.69), style: stroke)
-            Circle().fill(.primary.opacity(0.09)).padding(4)
-            Capsule().fill(Color.primary.opacity(0.95)).frame(width: 8, height: 2.5)
-                .offset(x: 11).rotationEffect(.degrees(270 * level))
+                .stroke(accent, style: stroke)
+            Circle().fill(.primary.opacity(0.09)).padding(5.5)
+            Capsule().fill(Color.primary.opacity(0.95)).frame(width: 10, height: 3)
+                .offset(x: 13).rotationEffect(.degrees(270 * level))
         }
         .rotationEffect(.degrees(135))
-        .frame(width: 41, height: 41).padding(2)
+        .frame(width: 52, height: 52).padding(2)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
             .onChanged { drag in
